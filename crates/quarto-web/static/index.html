@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUARTO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1 class="logo">QUARTO</h1>
+      <p class="tagline">A game of shared attributes</p>
+    </header>
+
+    <!-- Start screen -->
+    <div id="screen-start" class="screen active">
+      <div class="start-card">
+        <div class="piece-preview-row">
+          <div class="preview-piece tall light round hollow"></div>
+          <div class="preview-piece tall dark square solid"></div>
+          <div class="preview-piece short light square hollow"></div>
+          <div class="preview-piece short dark round solid"></div>
+        </div>
+        <h2>Two Players · One Board · 16 Pieces</h2>
+        <p class="rules-hint">
+          Choose a piece for your opponent to place.<br/>
+          First to complete a line of 4 pieces sharing any attribute wins.
+        </p>
+        <button id="btn-new-game" class="btn-primary">Start Game</button>
+        <button id="btn-rules" class="btn-secondary">How to Play</button>
+      </div>
+    </div>
+
+    <!-- Rules screen -->
+    <div id="screen-rules" class="screen">
+      <div class="rules-card">
+        <h2>How to Play</h2>
+        <div class="rules-grid">
+          <div class="rule-item">
+            <div class="rule-icon">①</div>
+            <p>Your opponent <strong>chooses a piece</strong> from the pool and hands it to you.</p>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">②</div>
+            <p>You <strong>place that piece</strong> on any empty square on the board.</p>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">③</div>
+            <p>Then you <strong>choose a piece</strong> for your opponent to place.</p>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon">★</div>
+            <p>Win by completing a line of 4 pieces that all share <strong>at least one attribute</strong>: size, colour, shape, or top.</p>
+          </div>
+        </div>
+        <div class="attribute-legend">
+          <div class="attr-row">
+            <span class="attr-label">Size</span>
+            <div class="preview-piece small-preview tall light round hollow"></div>
+            <span>Tall</span>
+            <div class="preview-piece small-preview short light round hollow"></div>
+            <span>Short</span>
+          </div>
+          <div class="attr-row">
+            <span class="attr-label">Colour</span>
+            <div class="preview-piece small-preview tall light round hollow"></div>
+            <span>Light</span>
+            <div class="preview-piece small-preview tall dark round hollow"></div>
+            <span>Dark</span>
+          </div>
+          <div class="attr-row">
+            <span class="attr-label">Shape</span>
+            <div class="preview-piece small-preview tall light round hollow"></div>
+            <span>Round</span>
+            <div class="preview-piece small-preview tall light square hollow"></div>
+            <span>Square</span>
+          </div>
+          <div class="attr-row">
+            <span class="attr-label">Top</span>
+            <div class="preview-piece small-preview tall light round hollow"></div>
+            <span>Hollow</span>
+            <div class="preview-piece small-preview tall light round solid"></div>
+            <span>Solid</span>
+          </div>
+        </div>
+        <button id="btn-rules-back" class="btn-secondary">Back</button>
+      </div>
+    </div>
+
+    <!-- Game screen -->
+    <div id="screen-game" class="screen">
+      <div class="game-layout">
+
+        <!-- Left panel: status + piece pool -->
+        <aside class="panel panel-left">
+          <div id="status-box" class="status-box">
+            <div id="player-indicator" class="player-indicator">
+              <span id="player-label">Player 1</span>
+            </div>
+            <p id="action-label" class="action-label"></p>
+          </div>
+
+          <div class="hand-section">
+            <h3 class="section-title">In Hand</h3>
+            <div id="hand-display" class="hand-display">
+              <div class="hand-empty-hint">—</div>
+            </div>
+          </div>
+
+          <div class="pool-section">
+            <h3 class="section-title">Piece Pool <span id="pool-count" class="pool-count"></span></h3>
+            <div id="piece-pool" class="piece-pool"></div>
+          </div>
+        </aside>
+
+        <!-- Centre: board -->
+        <main class="board-container">
+          <div id="board" class="board">
+            <!-- 16 cells injected by JS -->
+          </div>
+          <div class="coord-row">
+            <span>0</span><span>1</span><span>2</span><span>3</span>
+          </div>
+        </main>
+
+        <!-- Right panel: log -->
+        <aside class="panel panel-right">
+          <h3 class="section-title">Game Log</h3>
+          <ul id="game-log" class="game-log"></ul>
+          <div class="panel-footer">
+            <button id="btn-restart" class="btn-ghost">↺ New Game</button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- Win/Draw overlay -->
+    <div id="overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <div id="overlay-icon" class="overlay-icon"></div>
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-subtitle"></p>
+        <button id="btn-overlay-new" class="btn-primary">Play Again</button>
+        <button id="btn-overlay-menu" class="btn-secondary">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
