@@ -119,17 +119,18 @@ const pieces = {
 
       // Top indicator — drawn on the top face (the circle)
       if (hollow) {
-        // Hollow: open ring inside the circle
+        // Solid = filled disc (no outline needed, but looks nicer with one)
         out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.48}"
-          fill="${holeFill}" stroke="${holeStroke}" stroke-width="2"/>`;
-        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.22}"
-          fill="${bodyFill}" stroke="${holeStroke}" stroke-width="1"/>`;
+          fill="${bodyStroke}"
+          stroke="${bodyStroke}"
+          stroke-width="1"/>`;
       } else {
-        // Solid: filled disc inside the circle
-        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.42}"
-          fill="${innerFill}" stroke="${bodyStroke}" stroke-width="1.2"/>`;
+        // Hollow = pure ring
+        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.48}"
+          fill="none"
+          stroke="${bodyStroke}"
+          stroke-width="4"/>`;
       }
-
     } else {
       // ── Square piece ─────────────────────────────────────────────────────
       const hw = 18;   // half-width of square body
@@ -156,15 +157,19 @@ const pieces = {
       const iy = bodyCY - ih / 2;
 
       if (hollow) {
-        // Hollow: open square ring (outer rect + inner filled rect to create hole illusion)
+        // Solid = filled square
         out += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"
-          rx="2" fill="${holeFill}" stroke="${holeStroke}" stroke-width="2"/>`;
-        out += `<rect x="${ix + iw*0.28}" y="${iy + ih*0.28}" width="${iw*0.44}" height="${ih*0.44}"
-          rx="1" fill="${bodyFill}" stroke="${holeStroke}" stroke-width="1"/>`;
+          rx="2"
+          fill="${bodyStroke}"
+          stroke="${bodyStroke}"
+          stroke-width="1"/>`;
       } else {
-        // Solid: filled square
+        // Hollow = square ring (outline only)
         out += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"
-          rx="2" fill="${innerFill}" stroke="${bodyStroke}" stroke-width="1.2"/>`;
+          rx="2"
+          fill="none"
+          stroke="${bodyStroke}"
+          stroke-width="4"/>`;
       }
     }
 
