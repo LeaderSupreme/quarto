@@ -6,7 +6,7 @@ A fully playable two-player implementation of the board game **Quarto** built in
 
 ## Project structure
 
-```
+```txt
 quarto/
 ├── Cargo.toml                     # Workspace root
 └── crates/

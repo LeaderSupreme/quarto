@@ -172,12 +172,22 @@ const pieces = {
     return out;
   },
 
+  describeBits(bits) {
+    const size  = (bits & 0x8) ? "Tall" : "Short";
+    const color = (bits & 0x4) ? "Light" : "Dark";
+    const shape = (bits & 0x2) ? "Round" : "Square";
+    const top   = (bits & 0x1) ? "Hollow" : "Solid";
+
+    return `${size}, ${color}, ${shape}, ${top}`;
+  },
+
   /** Create a div.pool-piece element for the piece pool. */
   poolEl(piece, selectable) {
     const el = document.createElement('div');
     el.className = 'pool-piece' + (selectable ? ' selectable' : '');
     el.dataset.bits = piece.bits;
-    el.title = `${piece.code} — ${piece.size}, ${piece.color}, ${piece.shape}, ${piece.top}`;
+    // el.title = `${piece.code} — ${piece.size}, ${piece.color}, ${piece.shape}, ${piece.top}`;
+    el.title = `${piece.code} - ` + this.describeBits(piece.bits)
     el.innerHTML = pieces.svg(piece.bits);
     return el;
   },
@@ -188,6 +198,7 @@ const pieces = {
     el.className = 'piece-slot';
     // Use piece_bits (the raw bitmask) — NOT piece_code which is just a string
     el.innerHTML = pieces.svg(cellData.piece_bits);
+    el.title = this.describeBits(cellData.piece_bits);
     return el;
   },
 
@@ -229,10 +240,15 @@ const render = {
       cell.className = 'board-cell';
       if (isWinCell) cell.classList.add('winning');
 
-      if (cellData && cellData.piece_bits !== null && cellData.piece_bits !== undefined) {
+      const isEmpty = !cellData || cellData.piece_bits == null || cellData.piece_bits == undefined;
+      const canPlace = s.phase === "place_piece" && !s.outcome && s.piece_in_hand
+
+      if (!isEmpty) {
+        // Already occupied
         cell.appendChild(pieces.boardEl(cellData));
         cell.classList.remove('placeable');
-      } else if (s.phase === 'place_piece' && !s.outcome) {
+        cell.onclick = null;
+      } else if (canPlace) {
         cell.classList.add('placeable');
         cell.onclick = () => handlers.placeAt(row, col);
       } else {
