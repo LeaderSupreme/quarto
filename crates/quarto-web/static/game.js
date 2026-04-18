@@ -79,43 +79,25 @@ const pieces = {
     // ── Colour palette ───────────────────────────────────────────────────────
     const bodyFill   = light ? '#e8dfc8' : '#4a3a28';
     const bodyStroke = light ? '#a09070' : '#2a1e14';
-    const crownFill  = light ? '#f4edd8' : '#5a4a38';  // slightly lighter top face
-    const innerFill  = light ? '#c8b890' : '#6a5040';  // solid-top fill
-    const holeFill   = light ? '#c0aa80' : '#2e2018';  // hollow ring fill (contrasting)
-    const holeStroke = light ? '#907050' : '#8a7060';  // hollow ring stroke
 
     // ── Layout constants ─────────────────────────────────────────────────────
     const cx = 24;          // horizontal centre
-    const crownH = tall ? 8 : 0;  // height of the crown strip (0 = short piece)
-    const crownY = 4;       // top of crown strip
-    const bodyY  = crownY + crownH;  // top of main body
-    const bodyR  = round ? 18 : 18;  // radius / half-width of body
+    const bodyY  = 8;
     const bodyBottom = 44;  // bottom of body (constant — short pieces just start lower)
+    const scale = tall ? 1.25 : 0.75;
+    const label = tall ? "L" : "S";
 
     let out = `<svg viewBox="0 0 48 52" xmlns="http://www.w3.org/2000/svg">`;
+    out += `<g transform="translate(${cx},26) scale(${scale}) translate(${-cx},-26)">`;
 
     if (round) {
       // ── Round piece ──────────────────────────────────────────────────────
-
-      // Crown: flattened ellipse on top (only for tall pieces)
-      if (tall) {
-        out += `<ellipse cx="${cx}" cy="${crownY}" rx="${bodyR}" ry="5"
-          fill="${crownFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
-      }
 
       // Body: circle representing the top-down view of the cylinder
       const bodyCY = (bodyY + bodyBottom) / 2;
       const bodyCR = (bodyBottom - bodyY) / 2;
       out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR}"
-        fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
-
-      // Connect crown to body (side walls, two vertical lines)
-      if (tall) {
-        out += `<line x1="${cx - bodyR}" y1="${crownY}" x2="${cx - bodyCR}" y2="${bodyCY - bodyCR}"
-          stroke="${bodyStroke}" stroke-width="1.5"/>`;
-        out += `<line x1="${cx + bodyR}" y1="${crownY}" x2="${cx + bodyCR}" y2="${bodyCY - bodyCR}"
-          stroke="${bodyStroke}" stroke-width="1.5"/>`;
-      }
+        fill="${bodyFill}" vector-effect="non-scaling-stroke" stroke="${bodyStroke}" stroke-width="1.5"/>`;
 
       // Top indicator — drawn on the top face (the circle)
       if (hollow) {
@@ -123,12 +105,14 @@ const pieces = {
         out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.48}"
           fill="${bodyStroke}"
           stroke="${bodyStroke}"
+          vector-effect="non-scaling-stroke"
           stroke-width="1"/>`;
       } else {
         // Hollow = pure ring
         out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.48}"
           fill="none"
           stroke="${bodyStroke}"
+          vector-effect="non-scaling-stroke"
           stroke-width="4"/>`;
       }
     } else {
@@ -136,32 +120,24 @@ const pieces = {
       const hw = 18;   // half-width of square body
       const bx = cx - hw;
       const bw = hw * 2;
-      const bodyCY = (bodyY + bodyBottom) / 2;
       const bh = bodyBottom - bodyY;
       const rr = 4;   // corner radius of body rect
 
-      // Crown: wider rectangle on top (only for tall pieces)
-      if (tall) {
-        out += `<rect x="${bx}" y="${crownY}" width="${bw}" height="${crownH + 2}"
-          rx="${rr}" fill="${crownFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
-      }
-
       // Body
       out += `<rect x="${bx}" y="${bodyY}" width="${bw}" height="${bh}"
-        rx="${rr}" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
+        rx="${rr}" fill="${bodyFill}" stroke="${bodyStroke}" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`;
 
-      // Top indicator
-      const iw = bw * 0.5;   // inner indicator width
-      const ih = bh * 0.5;   // inner indicator height
+      const iw = bw * 0.5;
+      const ih = bh * 0.5;
       const ix = cx - iw / 2;
-      const iy = bodyCY - ih / 2;
-
+      const iy = (bodyY + bodyBottom) / 2 - ih / 2;
       if (hollow) {
         // Solid = filled square
         out += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"
           rx="2"
           fill="${bodyStroke}"
           stroke="${bodyStroke}"
+          vector-effect="non-scaling-stroke"
           stroke-width="1"/>`;
       } else {
         // Hollow = square ring (outline only)
@@ -169,10 +145,29 @@ const pieces = {
           rx="2"
           fill="none"
           stroke="${bodyStroke}"
+          vector-effect="non-scaling-stroke"
           stroke-width="4"/>`;
       }
     }
 
+    out += `</g>`
+    out += `<rect 
+      x="45" y="45" width="10" height="10" 
+      rx="2"
+      fill="rgba(255,255,255,0.7)"
+    />`;
+
+    out += `<text 
+      x="50" 
+      y="52" 
+      text-anchor="middle"
+      font-size="7"
+      font-family="monospace"
+      font-weight="600"
+      fill="#000"
+    >
+      ${label}
+    </text>`;
     out += `</svg>`;
     return out;
   },
