@@ -52,7 +52,7 @@ async fn main() {
     // Root router: API under /api, static files at /
     let app = Router::new()
         .nest("/api", api_router)
-        .fallback_service(ServeDir::new("static"));
+        .fallback_service(ServeDir::new(concat!(env!("CARGO_MANIFEST_DIR"), "/static")));
 
     info!("Quarto server listening on http://{addr}");
     info!("Open http://{addr} in your browser to play.");
