@@ -89,10 +89,10 @@ All routes are under `/api`.
 | Method   | Path                | Body                              | Description                        |
 |----------|---------------------|-----------------------------------|------------------------------------|
 | `POST`   | `/games`            | —                                 | Create a new game, returns state   |
-| `GET`    | `/games/{id}`        | —                                 | Get current game state             |
+| `GET`    | `/games/{id}`       | —                                 | Get current game state             |
 | `POST`   | `/games/choose`     | `{ game_id, piece_bits }`         | Choose a piece (0-15) for opponent |
 | `POST`   | `/games/place`      | `{ game_id, row, col }`           | Place the piece in hand            |
-| `DELETE` | `/games/{id}`        | —                                 | Delete a game session              |
+| `DELETE` | `/games/{id}`       | —                                 | Delete a game session              |
 | `GET`    | `/health`           | —                                 | Server health + active game count  |
 
 ### GameStateDto shape

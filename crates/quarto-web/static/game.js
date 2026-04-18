@@ -52,22 +52,23 @@ const api = {
 
 // ── Piece SVG renderer ────────────────────────────────────────────────────────
 /**
- * Render a piece as an inline SVG.
+ * Top-down piece renderer. All 4 attributes are encoded visually:
  *
- * Visual encoding:
- *   size  → tall (tall body) vs short (squat body)
- *   color → light (cream fill) vs dark (brown fill)
- *   shape → round (ellipses/cylinders) vs square (rectangles/boxes)
- *   top   → hollow (open hole on top) vs solid (filled cap)
+ *   shape  → ROUND (circle) vs SQUARE (rounded rect)
+ *   color  → LIGHT (cream #e8dfc8) vs DARK (brown #4a3a28)
+ *   top    → HOLLOW (open ring/square drawn inside) vs SOLID (filled disc/square)
+ *   size   → TALL (crown strip at top) vs SHORT (no crown strip)
  *
- * All shapes use isometric-ish perspective for a 3-D feel.
+ * IMPORTANT: No SVG <filter> or <defs> are used — filter IDs collide when
+ * multiple SVGs share the same DOM document, causing all board pieces to look
+ * identical. This renderer uses only plain shapes so every piece is correct
+ * regardless of how many are rendered simultaneously.
  */
 const pieces = {
   /**
-   * Build SVG markup for a piece given its bits (0..15).
-   * @param {number} bits
-   * @param {number} size - pixel size (viewBox is always 40x40)
-   * @returns {string} raw SVG element string
+   * Build an SVG string for a piece. viewBox is always 48x52.
+   * @param {number} bits - piece bitmask 0..15
+   * @returns {string} raw SVG markup
    */
   svg(bits) {
     const tall   = (bits & 0x8) !== 0;
@@ -75,80 +76,100 @@ const pieces = {
     const round  = (bits & 0x2) !== 0;
     const hollow = (bits & 0x1) !== 0;
 
-    const fill      = light ? '#d4c9a8' : '#5a4a38';
-    const stroke    = light ? '#a09070' : '#2a1e14';
-    const topFill   = light ? '#e8dfc8' : '#6a5a48';
-    const holeFill  = '#1a1410';
-    const shadow    = light ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.45)';
+    // ── Colour palette ───────────────────────────────────────────────────────
+    const bodyFill   = light ? '#e8dfc8' : '#4a3a28';
+    const bodyStroke = light ? '#a09070' : '#2a1e14';
+    const crownFill  = light ? '#f4edd8' : '#5a4a38';  // slightly lighter top face
+    const innerFill  = light ? '#c8b890' : '#6a5040';  // solid-top fill
+    const holeFill   = light ? '#c0aa80' : '#2e2018';  // hollow ring fill (contrasting)
+    const holeStroke = light ? '#907050' : '#8a7060';  // hollow ring stroke
 
-    // Body proportions
-    const bodyH  = tall ? 22 : 12;
-    const bodyW  = round ? 14 : 14;
-    const cx     = 20;
-    const baseY  = 36;
-    const topY   = baseY - bodyH;
-    const rx     = round ? bodyW / 2 : 3; // border-radius for square
+    // ── Layout constants ─────────────────────────────────────────────────────
+    const cx = 24;          // horizontal centre
+    const crownH = tall ? 8 : 0;  // height of the crown strip (0 = short piece)
+    const crownY = 4;       // top of crown strip
+    const bodyY  = crownY + crownH;  // top of main body
+    const bodyR  = round ? 18 : 18;  // radius / half-width of body
+    const bodyBottom = 44;  // bottom of body (constant — short pieces just start lower)
 
-    let svg = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <filter id="ds${bits}">
-      <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="${shadow}"/>
-    </filter>
-  </defs>`;
+    let out = `<svg viewBox="0 0 48 52" xmlns="http://www.w3.org/2000/svg">`;
 
     if (round) {
-      // ── Round piece: cylinder ─────────────────────────────────────────────
-      // Bottom ellipse (base)
-      svg += `
-  <ellipse cx="${cx}" cy="${baseY}" rx="${bodyW/2}" ry="3.5"
-    fill="${stroke}" stroke="${stroke}" stroke-width="0.5"/>`;
-      // Body rect with rounded sides using a path
-      svg += `
-  <rect x="${cx - bodyW/2}" y="${topY}" width="${bodyW}" height="${bodyH}"
-    fill="${fill}" stroke="${stroke}" stroke-width="0.8"
-    filter="url(#ds${bits})"/>`;
-      // Top ellipse
-      svg += `
-  <ellipse cx="${cx}" cy="${topY}" rx="${bodyW/2}" ry="3.5"
-    fill="${topFill}" stroke="${stroke}" stroke-width="0.8"/>`;
-      // Hollow indicator: concentric hole on top
-      if (hollow) {
-        svg += `
-  <ellipse cx="${cx}" cy="${topY}" rx="${bodyW/2 - 3}" ry="2"
-    fill="${holeFill}" stroke="${stroke}" stroke-width="0.6"/>`;
+      // ── Round piece ──────────────────────────────────────────────────────
+
+      // Crown: flattened ellipse on top (only for tall pieces)
+      if (tall) {
+        out += `<ellipse cx="${cx}" cy="${crownY}" rx="${bodyR}" ry="5"
+          fill="${crownFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
       }
-    } else {
-      // ── Square piece: box ─────────────────────────────────────────────────
-      const hw = bodyW / 2;
-      const depth = 3; // isometric depth on right side
-      // Right side face (darker)
-      svg += `
-  <polygon points="${cx+hw},${topY} ${cx+hw+depth},${topY+depth} ${cx+hw+depth},${baseY+depth} ${cx+hw},${baseY}"
-    fill="${stroke}" stroke="${stroke}" stroke-width="0.5"/>`;
-      // Bottom face
-      svg += `
-  <polygon points="${cx-hw},${baseY} ${cx+hw},${baseY} ${cx+hw+depth},${baseY+depth} ${cx-hw+depth},${baseY+depth}"
-    fill="${stroke}" stroke="${stroke}" stroke-width="0.5"/>`;
-      // Front face
-      svg += `
-  <rect x="${cx - hw}" y="${topY}" width="${bodyW}" height="${bodyH}"
-    rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="0.8"
-    filter="url(#ds${bits})"/>`;
-      // Top face
-      svg += `
-  <polygon points="${cx-hw},${topY} ${cx+hw},${topY} ${cx+hw+depth},${topY-depth} ${cx-hw+depth},${topY-depth}"
-    fill="${topFill}" stroke="${stroke}" stroke-width="0.8"/>`;
-      // Hollow: square hole on top face
+
+      // Body: circle representing the top-down view of the cylinder
+      const bodyCY = (bodyY + bodyBottom) / 2;
+      const bodyCR = (bodyBottom - bodyY) / 2;
+      out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR}"
+        fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
+
+      // Connect crown to body (side walls, two vertical lines)
+      if (tall) {
+        out += `<line x1="${cx - bodyR}" y1="${crownY}" x2="${cx - bodyCR}" y2="${bodyCY - bodyCR}"
+          stroke="${bodyStroke}" stroke-width="1.5"/>`;
+        out += `<line x1="${cx + bodyR}" y1="${crownY}" x2="${cx + bodyCR}" y2="${bodyCY - bodyCR}"
+          stroke="${bodyStroke}" stroke-width="1.5"/>`;
+      }
+
+      // Top indicator — drawn on the top face (the circle)
       if (hollow) {
-        const hi = 3;
-        svg += `
-  <polygon points="${cx-hw+hi},${topY-1} ${cx+hw-hi},${topY-1} ${cx+hw-hi+depth},${topY-depth+1} ${cx-hw+hi+depth},${topY-depth+1}"
-    fill="${holeFill}" stroke="${stroke}" stroke-width="0.5"/>`;
+        // Hollow: open ring inside the circle
+        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.48}"
+          fill="${holeFill}" stroke="${holeStroke}" stroke-width="2"/>`;
+        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.22}"
+          fill="${bodyFill}" stroke="${holeStroke}" stroke-width="1"/>`;
+      } else {
+        // Solid: filled disc inside the circle
+        out += `<circle cx="${cx}" cy="${bodyCY}" r="${bodyCR * 0.42}"
+          fill="${innerFill}" stroke="${bodyStroke}" stroke-width="1.2"/>`;
+      }
+
+    } else {
+      // ── Square piece ─────────────────────────────────────────────────────
+      const hw = 18;   // half-width of square body
+      const bx = cx - hw;
+      const bw = hw * 2;
+      const bodyCY = (bodyY + bodyBottom) / 2;
+      const bh = bodyBottom - bodyY;
+      const rr = 4;   // corner radius of body rect
+
+      // Crown: wider rectangle on top (only for tall pieces)
+      if (tall) {
+        out += `<rect x="${bx}" y="${crownY}" width="${bw}" height="${crownH + 2}"
+          rx="${rr}" fill="${crownFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
+      }
+
+      // Body
+      out += `<rect x="${bx}" y="${bodyY}" width="${bw}" height="${bh}"
+        rx="${rr}" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
+
+      // Top indicator
+      const iw = bw * 0.5;   // inner indicator width
+      const ih = bh * 0.5;   // inner indicator height
+      const ix = cx - iw / 2;
+      const iy = bodyCY - ih / 2;
+
+      if (hollow) {
+        // Hollow: open square ring (outer rect + inner filled rect to create hole illusion)
+        out += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"
+          rx="2" fill="${holeFill}" stroke="${holeStroke}" stroke-width="2"/>`;
+        out += `<rect x="${ix + iw*0.28}" y="${iy + ih*0.28}" width="${iw*0.44}" height="${ih*0.44}"
+          rx="1" fill="${bodyFill}" stroke="${holeStroke}" stroke-width="1"/>`;
+      } else {
+        // Solid: filled square
+        out += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"
+          rx="2" fill="${innerFill}" stroke="${bodyStroke}" stroke-width="1.2"/>`;
       }
     }
 
-    svg += `\n</svg>`;
-    return svg;
+    out += `</svg>`;
+    return out;
   },
 
   /** Create a div.pool-piece element for the piece pool. */
@@ -156,20 +177,21 @@ const pieces = {
     const el = document.createElement('div');
     el.className = 'pool-piece' + (selectable ? ' selectable' : '');
     el.dataset.bits = piece.bits;
-    el.title = piece.code;
+    el.title = `${piece.code} — ${piece.size}, ${piece.color}, ${piece.shape}, ${piece.top}`;
     el.innerHTML = pieces.svg(piece.bits);
     return el;
   },
 
-  /** Create a div element for a piece in the hand / board cell. */
-  boardEl(piece) {
+  /** Create a div element for a piece placed in a board cell. */
+  boardEl(cellData) {
     const el = document.createElement('div');
     el.className = 'piece-slot';
-    el.innerHTML = pieces.svg(piece.bits);
+    // Use piece_bits (the raw bitmask) — NOT piece_code which is just a string
+    el.innerHTML = pieces.svg(cellData.piece_bits);
     return el;
   },
 
-  /** Create a standalone piece element (for previews). */
+  /** Create a standalone piece element (for previews on start screen). */
   previewEl(bits) {
     const el = document.createElement('div');
     el.style.width = '100%';
@@ -263,11 +285,13 @@ const render = {
       wrapper.className = 'hand-piece';
       wrapper.innerHTML = pieces.svg(s.piece_in_hand.bits);
       const label = document.createElement('div');
-      label.style.cssText = 'font-size:0.6rem;color:var(--muted);text-align:center;margin-top:2px;';
+      label.style.cssText = 'font-size:0.6rem;color:var(--muted);text-align:center;margin-top:3px;';
       label.textContent = s.piece_in_hand.code;
+      handEl.style.flexDirection = 'column';
       handEl.appendChild(wrapper);
       handEl.appendChild(label);
     } else {
+      handEl.style.flexDirection = '';
       handEl.innerHTML = '<div class="hand-empty-hint">—</div>';
     }
   },
@@ -404,31 +428,26 @@ function buildBoardCells() {
 
 // ── Preview pieces on start screen ───────────────────────────────────────────
 function renderPreviews() {
-  const configs = [
-    { el: '.preview-piece.tall.light.round.hollow',   bits: 0b1111 },
-    { el: '.preview-piece.tall.dark.square.solid',    bits: 0b1000 },
-    { el: '.preview-piece.short.light.square.hollow', bits: 0b0101 },
-    { el: '.preview-piece.short.dark.round.solid',    bits: 0b0010 },
-  ];
-  configs.forEach(({ el, bits }) => {
-    const node = document.querySelector(el);
-    if (node) node.innerHTML = pieces.svg(bits);
+  // Start screen hero row: any element with data-bits gets a piece rendered into it
+  document.querySelectorAll('[data-bits]').forEach(el => {
+    const bits = parseInt(el.dataset.bits, 10);
+    el.innerHTML = pieces.svg(bits);
   });
 
-  // Attribute legend previews
-  const legendMap = [
-    ['.attr-row:nth-child(1) .preview-piece:nth-child(2)', 0b1111],
-    ['.attr-row:nth-child(1) .preview-piece:nth-child(4)', 0b0111],
-    ['.attr-row:nth-child(2) .preview-piece:nth-child(2)', 0b1111],
-    ['.attr-row:nth-child(2) .preview-piece:nth-child(4)', 0b1011],
-    ['.attr-row:nth-child(3) .preview-piece:nth-child(2)', 0b1111],
-    ['.attr-row:nth-child(3) .preview-piece:nth-child(4)', 0b1101],
-    ['.attr-row:nth-child(4) .preview-piece:nth-child(2)', 0b1111],
-    ['.attr-row:nth-child(4) .preview-piece:nth-child(4)', 0b1110],
+  // Attribute legend in rules screen: each .attr-row has exactly 2 .preview-piece elements
+  // Row order: Size, Color, Shape, Top
+  const legendPairs = [
+    [0b1111, 0b0111],  // Size:   Tall vs Short (both light, round, hollow)
+    [0b1111, 0b1011],  // Color:  Light vs Dark (both tall, round, hollow)
+    [0b1111, 0b1101],  // Shape:  Round vs Square (both tall, light, hollow)
+    [0b1111, 0b1110],  // Top:    Hollow vs Solid (both tall, light, round)
   ];
-  legendMap.forEach(([sel, bits]) => {
-    const node = document.querySelector(sel);
-    if (node) node.innerHTML = pieces.svg(bits);
+  document.querySelectorAll('.attr-row').forEach((row, i) => {
+    const pair = legendPairs[i];
+    if (!pair) return;
+    row.querySelectorAll('.preview-piece').forEach((el, j) => {
+      el.innerHTML = pieces.svg(pair[j]);
+    });
   });
 }
 
