@@ -84,35 +84,35 @@ impl Piece {
         self.0
     }
 
+    #[inline]
     pub fn size(self) -> Size {
-        if self.0 & 0x8 != 0 {
-            Size::Tall
-        } else {
-            Size::Short
+        match self.0 & 0x8 != 0 {
+            true => Size::Tall,
+            false => Size::Short
         }
     }
 
+    #[inline]
     pub fn color(self) -> Color {
-        if self.0 & 0x4 != 0 {
-            Color::Light
-        } else {
-            Color::Dark
+        match self.0 & 0x4 != 0 {
+            true => Color::Light,
+            false => Color::Dark
         }
     }
 
+    #[inline]
     pub fn shape(self) -> Shape {
-        if self.0 & 0x2 != 0 {
-            Shape::Round
-        } else {
-            Shape::Square
+        match self.0 & 0x2 != 0 {
+            true => Shape::Round,
+            false => Shape::Square
         }
     }
 
+    #[inline]
     pub fn top(self) -> Top {
-        if self.0 & 0x1 != 0 {
-            Top::Hollow
-        } else {
-            Top::Solid
+        match self.0 & 0x1 != 0 {
+            true => Top::Hollow,
+            false => Top::Solid
         }
     }
 

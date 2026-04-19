@@ -19,9 +19,9 @@ use crate::board::Board;
 use crate::moves::{ChooseAction, PlaceAction};
 use crate::piece::Piece;
 use crate::win::{is_win, winning_line_index};
+use crate::piece_set::PieceSet;
 use log::{debug, info};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
 
 /// Which action the current player must take next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,7 +73,8 @@ pub enum Outcome {
 pub struct GameState {
     pub board: Board,
     /// Pieces not yet placed or chosen.
-    pub pool: HashSet<u8>,
+    // pub pool: HashSet<u8>,
+    pub pool: PieceSet,
     /// The piece currently "in hand" (must be placed this turn), if any.
     pub piece_in_hand: Option<Piece>,
     /// The player whose turn it is.
@@ -94,7 +95,7 @@ pub enum GameError {
     #[error("wrong phase: expected {expected:?}, got {got:?}")]
     WrongPhase { expected: Phase, got: Phase },
     #[error("piece {0} is not available in the pool")]
-    PieceNotInPool(u8),
+    PieceNotInPool(Piece),
     #[error("board error: {0}")]
     Board(#[from] crate::board::BoardError),
 }
@@ -102,7 +103,7 @@ pub enum GameError {
 impl GameState {
     /// Start a new game.
     pub fn new() -> Self {
-        let pool: HashSet<u8> = (0..16).collect();
+        let pool: PieceSet = PieceSet::full();
         info!("New Quarto game started. Pool has {} pieces.", pool.len());
         GameState {
             board: Board::empty(),
@@ -122,9 +123,7 @@ impl GameState {
 
     /// Return all pieces currently available in the pool.
     pub fn available_pieces(&self) -> Vec<Piece> {
-        let mut pieces: Vec<Piece> = self.pool.iter()
-            .map(|&b| Piece::from_bits(b))
-            .collect();
+        let mut pieces: Vec<Piece> = self.pool.iter().collect();
         pieces.sort_by_key(|p| p.bits());
         pieces
     }
@@ -137,9 +136,8 @@ impl GameState {
         self.guard_not_over()?;
         self.guard_phase(Phase::ChoosePiece)?;
 
-        let bits = action.piece.bits();
-        if !self.pool.remove(&bits) {
-            return Err(GameError::PieceNotInPool(bits));
+        if !self.pool.remove(action.piece) {
+            return Err(GameError::PieceNotInPool(action.piece));
         }
 
         debug!(
@@ -316,6 +314,6 @@ mod tests {
         g.place_piece(place(0, 0, 0)).unwrap();
         // Try to choose piece 0 again — already used
         let err = g.choose_piece(choose(0));
-        assert!(matches!(err, Err(GameError::PieceNotInPool(0))));
+        assert!(matches!(err, Err(GameError::PieceNotInPool(Piece(0)))));
     }
 }

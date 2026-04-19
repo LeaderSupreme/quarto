@@ -13,12 +13,14 @@
 /// win    — Win condition detection (bitwise attribute comparison)
 /// moves  — Move/action types and legal move generation
 /// game   — Game state machine (phase, turn logic, outcome)
+/// piece_set - Set representation for pieces, more efficient than a HashSet
 /// ```
 pub mod board;
 pub mod game;
 pub mod moves;
 pub mod piece;
 pub mod win;
+pub mod piece_set;
 
 // Re-export the most commonly used types for ergonomic imports.
 pub use board::{Board, BoardError, Position};
